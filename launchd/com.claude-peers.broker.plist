@@ -6,12 +6,12 @@
     <string>com.claude-peers.broker</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/Users/flowos/.bun/bin/bun</string>
+        <string>__BUN_BIN__</string>
         <string>run</string>
         <string>broker.ts</string>
     </array>
     <key>WorkingDirectory</key>
-    <string>/Users/flowos/meganebu-harness/tools/claude-peers-mcp</string>
+    <string>__PEERS_DIR__</string>
     <key>EnvironmentVariables</key>
     <dict>
         <key>CLAUDE_PEERS_HOST</key>

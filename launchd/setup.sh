@@ -1,8 +1,8 @@
 #!/bin/bash
 # Setup claude-peers broker as a launchd service
 #
-# Usage (on Mac mini):
-#   cd /Users/flowos/meganebu-harness/tools/claude-peers-mcp
+# Usage:
+#   cd /path/to/claude-peers-mcp   # or set CLAUDE_PEERS_DIR
 #   bash launchd/setup.sh
 #
 # Management:
@@ -48,9 +48,9 @@ if launchctl list | grep -q "com.claude-peers.broker"; then
     launchctl unload "$PLIST_DST" 2>/dev/null || true
 fi
 
-# 3. Install plist pointing at the harness-bundled peers path and resolved bun
-sed -e "s|/Users/flowos/meganebu-harness/tools/claude-peers-mcp|$PEERS_DIR|g" \
-    -e "s|/opt/homebrew/bin/bun|$BUN_BIN|g" "$PLIST_SRC" > "$PLIST_DST"
+# 3. Install plist, substituting placeholders with the resolved peers dir and bun
+sed -e "s|__PEERS_DIR__|$PEERS_DIR|g" \
+    -e "s|__BUN_BIN__|$BUN_BIN|g" "$PLIST_SRC" > "$PLIST_DST"
 echo "Installed plist: $PLIST_DST"
 echo "WorkingDirectory: $PEERS_DIR"
 
