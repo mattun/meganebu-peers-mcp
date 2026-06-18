@@ -16,8 +16,22 @@ set -e
 PLIST_NAME="com.claude-peers.broker.plist"
 PLIST_SRC="$(cd "$(dirname "$0")" && pwd)/$PLIST_NAME"
 PLIST_DST="$HOME/Library/LaunchAgents/$PLIST_NAME"
+PEERS_DIR="${CLAUDE_PEERS_DIR:-$(cd "$(dirname "$0")/.." && pwd)}"
+
+# Resolve bun binary: PATH → ~/.bun/bin → /opt/homebrew/bin
+if command -v bun >/dev/null 2>&1; then
+  BUN_BIN=$(command -v bun)
+elif [ -x "$HOME/.bun/bin/bun" ]; then
+  BUN_BIN="$HOME/.bun/bin/bun"
+elif [ -x /opt/homebrew/bin/bun ]; then
+  BUN_BIN=/opt/homebrew/bin/bun
+else
+  echo "bun not found in PATH, ~/.bun/bin, or /opt/homebrew/bin" >&2
+  exit 127
+fi
 
 echo "=== claude-peers broker setup ==="
+echo "Bun: $BUN_BIN"
 
 # 1. Kill any existing broker processes
 echo "Checking for existing broker processes..."
@@ -34,36 +48,17 @@ if launchctl list | grep -q "com.claude-peers.broker"; then
     launchctl unload "$PLIST_DST" 2>/dev/null || true
 fi
 
-# 3. Resolve bun path (differs between machines: homebrew vs ~/.bun)
-BUN_PATH="$(which bun 2>/dev/null || echo "")"
-if [ -z "$BUN_PATH" ]; then
-    # Check common locations
-    for p in /opt/homebrew/bin/bun "$HOME/.bun/bin/bun" /usr/local/bin/bun; do
-        if [ -x "$p" ]; then
-            BUN_PATH="$p"
-            break
-        fi
-    done
-fi
-if [ -z "$BUN_PATH" ]; then
-    echo "❌ bun not found. Install bun first: curl -fsSL https://bun.sh/install | bash"
-    exit 1
-fi
-echo "Bun path: $BUN_PATH"
-
-# 4. Update WorkingDirectory and bun path in plist to match current environment
-REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-sed -e "s|/Users/flowos/meganebu-harness/tools/claude-peers-mcp|$REPO_DIR|g" \
-    -e "s|__BUN_PATH__|$BUN_PATH|g" \
-    "$PLIST_SRC" > "$PLIST_DST"
+# 3. Install plist pointing at the harness-bundled peers path and resolved bun
+sed -e "s|/Users/flowos/meganebu-harness/tools/claude-peers-mcp|$PEERS_DIR|g" \
+    -e "s|/opt/homebrew/bin/bun|$BUN_BIN|g" "$PLIST_SRC" > "$PLIST_DST"
 echo "Installed plist: $PLIST_DST"
-echo "WorkingDirectory: $REPO_DIR"
+echo "WorkingDirectory: $PEERS_DIR"
 
-# 5. Load and start
+# 4. Load and start
 launchctl load "$PLIST_DST"
 sleep 2
 
-# 6. Verify
+# 5. Verify
 if curl -s http://localhost:7899/health | grep -q "ok"; then
     echo ""
     echo "✅ Broker is running!"

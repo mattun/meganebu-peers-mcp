@@ -9,6 +9,8 @@ export interface Peer {
   tty: string | null;
   summary: string;
   hostname: string; // machine identifier for cross-machine peer discovery
+  workspace_id?: string | null;
+  surface_id?: string | null;
   registered_at: string; // ISO timestamp
   last_seen: string; // ISO timestamp
 }
@@ -31,6 +33,8 @@ export interface RegisterRequest {
   tty: string | null;
   summary: string;
   hostname?: string;
+  workspace_id?: string | null;
+  surface_id?: string | null;
 }
 
 export interface RegisterResponse {
@@ -47,10 +51,12 @@ export interface SetSummaryRequest {
 }
 
 export interface ListPeersRequest {
-  scope: "machine" | "directory" | "repo" | "network";
+  scope: "machine" | "directory" | "repo" | "network" | "workspace";
   // The requesting peer's context (used for filtering)
   cwd: string;
   git_root: string | null;
+  hostname?: string;
+  workspace_id?: string | null;
   exclude_id?: PeerId;
 }
 
@@ -66,4 +72,8 @@ export interface PollMessagesRequest {
 
 export interface PollMessagesResponse {
   messages: Message[];
+}
+
+export interface AckMessagesRequest {
+  message_ids: number[];
 }
